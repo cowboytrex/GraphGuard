@@ -1,92 +1,82 @@
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class TimeAwareFanInAnalyzerTest {
+import org.junit.jupiter.api.Test;
 
-    private static int passed = 0;
+class TimeAwareFanInAnalyzerTest {
 
-    private static void check(
-            String testName,
-            boolean actual,
-            boolean expected
-    ) {
-        if (actual != expected) {
-            throw new AssertionError(
-                    testName + " FAILED. Expected: "
-                    + expected + ", Actual: " + actual
-            );
-        }
+    // ---- The original five cases, now run by Maven ----
 
-        passed++;
-        System.out.println("PASS: " + testName);
+    @Test
+    void threeDistinctSendersIsSuspicious() {
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(10, "A", "X");
+        analyzer.isSuspicious(15, "B", "X");
+        assertTrue(analyzer.isSuspicious(20, "C", "X"));
     }
 
-    public static void main(String[] args) {
+    @Test
+    void repeatedSenderCountsOnce() {
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.recordTransfer(10, "A", "X");
+        analyzer.recordTransfer(11, "A", "X");
+        assertEquals(1, analyzer.recordTransfer(12, "A", "X"));
+    }
 
-        // Test 1: Three distinct senders
-        TimeAwareFanInAnalyzer analyzer1 =
-                new TimeAwareFanInAnalyzer();
+    @Test
+    void expiredTransfersAreNotCounted() {
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(10, "A", "X");
+        analyzer.isSuspicious(15, "B", "X");
+        assertFalse(analyzer.isSuspicious(40, "C", "X"));
+    }
 
-        analyzer1.isSuspicious(10, "A", "X");
-        analyzer1.isSuspicious(15, "B", "X");
+    @Test
+    void receiversAreTrackedIndependently() {
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(10, "A", "X");
+        analyzer.isSuspicious(11, "B", "X");
+        assertFalse(analyzer.isSuspicious(12, "C", "Y"));
+    }
 
-        check(
-                "Three distinct senders",
-                analyzer1.isSuspicious(20, "C", "X"),
-                true
-        );
+    @Test
+    void transferExactly24StepsOldHasExpired() {
+        // At step 25 the window is steps 2-25, so step 1 is gone.
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(1, "A", "X");
+        analyzer.isSuspicious(2, "B", "X");
+        assertFalse(analyzer.isSuspicious(25, "C", "X"));
+    }
 
-        // Test 2: Repeated sender
-        TimeAwareFanInAnalyzer analyzer2 =
-                new TimeAwareFanInAnalyzer();
+    // ---- New cases that close gaps ----
 
-        analyzer2.isSuspicious(10, "A", "X");
-        analyzer2.isSuspicious(11, "A", "X");
+    @Test
+    void transfer23StepsOldIsStillInWindow() {
+        // Other side of the boundary: step 2 is still inside at step 25.
+        // Catches a bug that expires transfers one step too early.
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(2, "A", "X");
+        analyzer.isSuspicious(3, "B", "X");
+        assertTrue(analyzer.isSuspicious(25, "C", "X"));
+    }
 
-        check(
-                "Repeated sender",
-                analyzer2.isSuspicious(12, "A", "X"),
-                false
-        );
+    @Test
+    void senderStaysCountedWhenOnlyAnOlderTransferExpires() {
+        // A's step-1 transfer expires, but A's step-20 transfer remains.
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.recordTransfer(1, "A", "X");
+        analyzer.recordTransfer(20, "A", "X");
+        analyzer.recordTransfer(21, "B", "X");
+        assertEquals(3, analyzer.recordTransfer(25, "C", "X"));
+    }
 
-        // Test 3: Expired transactions
-        TimeAwareFanInAnalyzer analyzer3 =
-                new TimeAwareFanInAnalyzer();
-
-        analyzer3.isSuspicious(10, "A", "X");
-        analyzer3.isSuspicious(15, "B", "X");
-
-        check(
-                "Expired transactions",
-                analyzer3.isSuspicious(40, "C", "X"),
-                false
-        );
-
-        // Test 4: Independent receivers
-        TimeAwareFanInAnalyzer analyzer4 =
-                new TimeAwareFanInAnalyzer();
-
-        analyzer4.isSuspicious(10, "A", "X");
-        analyzer4.isSuspicious(11, "B", "X");
-
-        check(
-                "Independent receivers",
-                analyzer4.isSuspicious(12, "C", "Y"),
-                false
-        );
-
-        // Test 5: Exact 24-step boundary
-        TimeAwareFanInAnalyzer analyzer5 =
-                new TimeAwareFanInAnalyzer();
-
-        analyzer5.isSuspicious(1, "A", "X");
-        analyzer5.isSuspicious(2, "B", "X");
-
-        check(
-                "Window boundary",
-                analyzer5.isSuspicious(25, "C", "X"),
-                false
-        );
-
-        System.out.println();
-        System.out.println("Passed: " + passed + "/5");
+    @Test
+    void sameStepTransfersAreCounted() {
+        // Documents that the current step is included in the window.
+        TimeAwareFanInAnalyzer analyzer = new TimeAwareFanInAnalyzer();
+        analyzer.isSuspicious(10, "A", "X");
+        analyzer.isSuspicious(10, "B", "X");
+        assertTrue(analyzer.isSuspicious(10, "C", "X"));
     }
 }
