@@ -37,3 +37,5 @@ target/
 
 # Large transaction dataset
 data/transactions.csv
+
+.pytest_cache/
