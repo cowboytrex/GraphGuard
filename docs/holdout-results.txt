@@ -1,0 +1,39 @@
+﻿GRAPHGUARD - FINAL HELD-OUT EVALUATION
+------------------------------------------------------------
+
+VALIDATION REPRODUCTION CHECK (TP, FP, TN, FN)
+baseline             (391, 195, 1025866, 171)  expected (391, 195, 1025866, 171)  OK
+full_balance_model   (562, 0, 1026061, 0)  expected (562, 0, 1026061, 0)  OK
+full_balance_rule    (556, 0, 1026061, 6)  expected (556, 0, 1026061, 6)  OK
+
+TEST - PRIMARY: PREAUTHORIZATION BASELINE
+------------------------------------------------------------
+ALL       TP 3,052 | FP   363 | TN 1,288,902 | FN 1,206 | P 0.8937 | R 0.7168 | F1 0.7955
+TRANSFER  TP 2,099 | FP   354 | TN   109,419 | FN    30 | P 0.8557 | R 0.9859 | F1 0.9162
+CASH_OUT  TP   953 | FP     9 | TN   438,464 | FN 1,176 | P 0.9906 | R 0.4476 | F1 0.6166
+Average precision (AP): 0.8274
+
+TEST - SECONDARY: FULL-BALANCE MODEL (PaySim artifact)
+------------------------------------------------------------
+ALL       TP 4,243 | FP     0 | TN 1,289,265 | FN    15 | P 1.0000 | R 0.9965 | F1 0.9982
+TRANSFER  TP 2,127 | FP     0 | TN   109,773 | FN     2 | P 1.0000 | R 0.9991 | F1 0.9995
+CASH_OUT  TP 2,116 | FP     0 | TN   438,473 | FN    13 | P 1.0000 | R 0.9939 | F1 0.9969
+Average precision (AP): 1.0000
+
+TEST - SECONDARY: STANDALONE FULL-BALANCE RULE (PaySim artifact)
+------------------------------------------------------------
+ALL       TP 4,140 | FP     0 | TN 1,289,265 | FN   118 | P 1.0000 | R 0.9723 | F1 0.9859
+TRANSFER  TP 2,024 | FP     0 | TN   109,773 | FN   105 | P 1.0000 | R 0.9507 | F1 0.9747
+CASH_OUT  TP 2,116 | FP     0 | TN   438,473 | FN    13 | P 1.0000 | R 0.9939 | F1 0.9969
+
+VALIDATION VS TEST (all transactions)
+------------------------------------------------------------
+            method     period  precision  recall     f1
+          baseline validation     0.6672  0.6957 0.6812
+          baseline       test     0.8937  0.7168 0.7955
+full_balance_model validation     1.0000  1.0000 1.0000
+full_balance_model       test     1.0000  0.9965 0.9982
+ full_balance_rule validation     1.0000  0.9893 0.9946
+ full_balance_rule       test     1.0000  0.9723 0.9859
+
+Held-out evaluation complete. Do not tune on these results.
